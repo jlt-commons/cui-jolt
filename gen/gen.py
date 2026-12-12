@@ -231,6 +231,12 @@ def scope_macros():
 
 FUNCS = {f[0]: f for f in M.funcs}
 SKIP = {'cui_log_appendv'}          # va_list cannot be built from jolt
+# cui_app_frame waits for the next window event with no timeout while nothing
+# animates. Bound :blocking, the thread is inactive while it waits, so a
+# collection can start: without it every other thread stops at the next
+# collection until the window gets an event (see the note above defcfn in
+# jolt/ffi.clj).
+BLOCKING = {'cui_app_frame'}
 
 def param_kind(params, i):
     """(kind-string, absorbs-next) for parameter i."""
@@ -328,7 +334,8 @@ def emit_raw():
         if variadic: args.append(':&')
         sig = ', '.join(f'{tstr(t)} {pn}' for pn, t in params) + (', ...' if variadic else '')
         o.append(f';; {tstr(ret)} {name}({sig})')
-        o.append(f'(ffi/defcfn {name} "{name}" [{" ".join(args)}] {raw_ret_type(ret)})')
+        opt = ' :blocking' if name in BLOCKING else ''
+        o.append(f'(ffi/defcfn {name} "{name}" [{" ".join(args)}] {raw_ret_type(ret)}{opt})')
     return '\n'.join(o) + '\n'
 
 # --------------------------------------------------------------------------

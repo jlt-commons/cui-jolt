@@ -1,6 +1,7 @@
 (ns values-test
   "Coercions and struct encoding, with no window. jolt -A:test -m values-test"
-  (:require [cui.core :as ui]
+  (:require [clojure.string]
+            [cui.core :as ui]
             [cui.impl :as impl]
             [jolt.ffi :as ffi]))
 
@@ -47,6 +48,14 @@
       (dotimes [_ 20] (System/gc) (vec (range 100000)))
       (ffi/drain-auto-arenas!)
       (check "string survives gc in frame" (= (apply str "label-" (range 40)) (ffi/ptr->string p)))))
+  ;; cui_app_frame waits for the next window event with no timeout while
+  ;; nothing animates. Bound without :blocking, the waiting thread holds off
+  ;; the collector, and every other thread stops at the next collection until
+  ;; the window gets an event.
+  (let [line (some #(when (.startsWith ^String % "(ffi/defcfn cui_app_frame ") %)
+                   (clojure.string/split-lines (slurp "src/cui/raw.clj")))]
+    (check "cui_app_frame is bound :blocking"
+           (and line (.endsWith ^String line " :blocking)"))))
   (if (seq @failures)
     (do (println "FAIL" @failures) (System/exit 1))
     (println "values test passed")))

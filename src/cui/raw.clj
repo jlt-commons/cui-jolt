@@ -1577,7 +1577,7 @@
 ;; void cui_app_destroy(cui_app * app)
 (ffi/defcfn cui_app_destroy "cui_app_destroy" [:pointer] :void)
 ;; bool cui_app_frame(cui_app * app)
-(ffi/defcfn cui_app_frame "cui_app_frame" [:pointer] :bool)
+(ffi/defcfn cui_app_frame "cui_app_frame" [:pointer] :bool :blocking)
 ;; cui_ctx * cui_app_ui(cui_app * app)
 (ffi/defcfn cui_app_ui "cui_app_ui" [:pointer] :pointer)
 ;; int cui_app_run(const cui_app_desc * desc, fnptr frame, void * user)
