@@ -189,6 +189,11 @@ This is also how `test/interaction_test.clj` drives CUI without a display.
 
 - `src/cui/raw.clj` has one `defcfn` per C function, plus enum constants and icons. By-value
   structs (`cui_color`, `cui_vec2`, …) use `[:by-value ...]` descriptors.
+  `cui_app_frame` is bound `:blocking`, because it waits for the next window event
+  with no timeout while nothing animates. Without it, the waiting thread holds off
+  the collector and every other thread stops until the window gets an event.
+  A paint callback made in Jolt and handed to `cui_canvas` runs inside that call, so
+  make it with `:collect-safe`.
 - `src/cui/spec.clj` has an `ffi/layout` per struct, a kind for every field, and keyword
   maps for every enum.
 - `src/cui/core.clj` is the prelude in `gen/core_prelude.clj`, then one wrapper per
