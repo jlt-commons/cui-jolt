@@ -48,7 +48,7 @@ jolt test         # value and interaction tests, no display needed
 Run these from this directory: `jolt` finds its tasks in `deps.edn` here.
 
 `jolt native` clones CUI's latest commit. The bindings in `src/` were generated from
-CUI `a8f71c0`. If a newer CUI has changed its headers, run `jolt gen` after `jolt native`.
+CUI `bb7793b`. If a newer CUI has changed its headers, run `jolt gen` after `jolt native`.
 
 ## Examples
 
