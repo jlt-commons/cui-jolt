@@ -158,7 +158,7 @@
   "Appends a line to a log-buffer: (log! buf :info \"Loaded %d rows\" n)."
   [buf level fmt & args]
   (let [s (apply format fmt args)]
-    (raw/cui_log_append_text buf (impl/enum-val :cui_log_level level) (ffi/read buf :double) (impl/str-ptr s) -1)))
+    (raw/cui_log_append_text buf (impl/enum-val :cui_log_level level) (ffi/read buf :double) s -1)))
 
 ;; ---- generated wrappers (one per C function)
 
@@ -237,6 +237,26 @@
   [ui]
   (raw/cui_frame_count ui))
 
+(defn set-input-hook
+  "void cui_set_input_hook(cui_ctx * ui, cui_input_hook_fn hook, void * user)"
+  [ui hook user]
+  (raw/cui_set_input_hook ui hook user))
+
+(defn dispatch-input
+  "void cui_dispatch_input(cui_ctx * ui, const cui_input_event * event, cui_input_route_fn route, void * user)"
+  [ui event route user]
+  (impl/with-call [wb] (raw/cui_dispatch_input ui (impl/in-ptr! wb [:struct :cui_input_event] event) route user)))
+
+(defn input-repeated
+  "bool cui_input_repeated(cui_ctx * ui)"
+  [ui]
+  (raw/cui_input_repeated ui))
+
+(defn key-action-down
+  "bool cui_key_action_down(cui_ctx * ui, cui_key key)"
+  [ui key*]
+  (raw/cui_key_action_down ui (impl/arg-val [:enum :cui_key] key*)))
+
 (defn input-mouse-move
   "void cui_input_mouse_move(cui_ctx * ui, float x, float y)"
   [ui x y]
@@ -272,6 +292,46 @@
   [ui window-focused]
   (raw/cui_input_focus ui (impl/arg-val [:bool] window-focused)))
 
+(defn input-touch
+  "void cui_input_touch(cui_ctx * ui, int finger, bool down, float x, float y)"
+  [ui finger down x y]
+  (raw/cui_input_touch ui (impl/arg-val [:scalar :int] finger) (impl/arg-val [:bool] down) (impl/arg-val [:scalar :float] x) (impl/arg-val [:scalar :float] y)))
+
+(defn input-touch-move
+  "void cui_input_touch_move(cui_ctx * ui, int finger, float x, float y)"
+  [ui finger x y]
+  (raw/cui_input_touch_move ui (impl/arg-val [:scalar :int] finger) (impl/arg-val [:scalar :float] x) (impl/arg-val [:scalar :float] y)))
+
+(defn input-touch-cancel
+  "void cui_input_touch_cancel(cui_ctx * ui, int finger)"
+  [ui finger]
+  (raw/cui_input_touch_cancel ui (impl/arg-val [:scalar :int] finger)))
+
+(defn touch-count
+  "int cui_touch_count(cui_ctx * ui)"
+  [ui]
+  (raw/cui_touch_count ui))
+
+(defn touch-down
+  "bool cui_touch_down(cui_ctx * ui, int finger)"
+  [ui finger]
+  (raw/cui_touch_down ui (impl/arg-val [:scalar :int] finger)))
+
+(defn touch-pressed
+  "bool cui_touch_pressed(cui_ctx * ui, int finger)"
+  [ui finger]
+  (raw/cui_touch_pressed ui (impl/arg-val [:scalar :int] finger)))
+
+(defn touch-released
+  "bool cui_touch_released(cui_ctx * ui, int finger)"
+  [ui finger]
+  (raw/cui_touch_released ui (impl/arg-val [:scalar :int] finger)))
+
+(defn touch-pos
+  "cui_vec2 cui_touch_pos(cui_ctx * ui, int finger)"
+  [ui finger]
+  (impl/with-call [wb] (let [dst (impl/alloc :cui_vec2)] (raw/cui_touch_pos dst ui (impl/arg-val [:scalar :int] finger)) (impl/read-struct :cui_vec2 dst))))
+
 (defn input-file-hover
   "void cui_input_file_hover(cui_ctx * ui, bool hovering, float x, float y)"
   [ui hovering x y]
@@ -301,6 +361,16 @@
   "void cui_set_platform(cui_ctx * ui, const cui_platform_iface * platform)"
   [ui platform]
   (impl/with-call [wb] (raw/cui_set_platform ui (impl/in-ptr! wb [:struct :cui_platform_iface] platform))))
+
+(defn title-bar-hit-test
+  "cui_title_bar_hit cui_title_bar_hit_test(cui_ctx * ui, float x, float y)"
+  [ui x y]
+  (impl/enum-key :cui_title_bar_hit (raw/cui_title_bar_hit_test ui (impl/arg-val [:scalar :float] x) (impl/arg-val [:scalar :float] y))))
+
+(defn set-cursor
+  "void cui_set_cursor(cui_ctx * ui, cui_cursor cursor)"
+  [ui cursor]
+  (raw/cui_set_cursor ui (impl/arg-val [:enum :cui_cursor] cursor)))
 
 (defn get-cursor
   "cui_cursor cui_get_cursor(cui_ctx * ui)"
@@ -452,6 +522,11 @@
   [ui font fallback]
   (raw/cui_font_add_fallback ui (impl/arg-val [:font] font) (impl/arg-val [:font] fallback)))
 
+(defn font-add-system-fallback
+  "cui_font cui_font_add_system_fallback(cui_ctx * ui)"
+  [ui]
+  (raw/cui_font_add_system_fallback ui))
+
 (defn measure-text
   "cui_text_metrics cui_measure_text(cui_ctx * ui, cui_font font, float size, const char * text, int len)"
   [ui font size text]
@@ -521,6 +596,11 @@
   "void cui_scroll_to(cui_ctx * ui, const char * scroll_id, float y)"
   [ui scroll-id y]
   (raw/cui_scroll_to ui (impl/str-ptr scroll-id) (impl/arg-val [:scalar :float] y)))
+
+(defn scroll-reveal
+  "void cui_scroll_reveal(cui_ctx * ui, const char * scroll_id, cui_id row)"
+  [ui scroll-id row]
+  (raw/cui_scroll_reveal ui (impl/str-ptr scroll-id) (impl/arg-val [:scalar :uint32] row)))
 
 (defn split-begin
   "void cui_split_begin(cui_ctx * ui, const char * id, float * ratio, const cui_split_opts * opts)"
@@ -592,6 +672,36 @@
   "void cui_pop_disabled(cui_ctx * ui)"
   [ui]
   (raw/cui_pop_disabled ui))
+
+(defn set-click-on-press
+  "void cui_set_click_on_press(cui_ctx * ui, bool enabled)"
+  [ui enabled]
+  (raw/cui_set_click_on_press ui (impl/arg-val [:bool] enabled)))
+
+(defn is-click-on-press
+  "bool cui_is_click_on_press(cui_ctx * ui)"
+  [ui]
+  (raw/cui_is_click_on_press ui))
+
+(defn push-click-on-press
+  "void cui_push_click_on_press(cui_ctx * ui, bool enabled)"
+  [ui enabled]
+  (raw/cui_push_click_on_press ui (impl/arg-val [:bool] enabled)))
+
+(defn pop-click-on-press
+  "void cui_pop_click_on_press(cui_ctx * ui)"
+  [ui]
+  (raw/cui_pop_click_on_press ui))
+
+(defn push-focus-scope
+  "void cui_push_focus_scope(cui_ctx * ui, cui_id id, bool active)"
+  [ui id active]
+  (raw/cui_push_focus_scope ui (impl/arg-val [:scalar :uint32] id) (impl/arg-val [:bool] active)))
+
+(defn pop-focus-scope
+  "void cui_pop_focus_scope(cui_ctx * ui)"
+  [ui]
+  (raw/cui_pop_focus_scope ui))
 
 (defn text
   "void cui_text_ex(cui_ctx * ui, const char * text, const cui_text_opts * opts)"
@@ -1043,6 +1153,17 @@
   [ui selected]
   (raw/cui_table_row ui (impl/arg-val [:bool] selected)))
 
+(defn table-reveal-row
+  "void cui_table_reveal_row(cui_ctx * ui, int row)"
+  [ui row]
+  (raw/cui_table_reveal_row ui (impl/arg-val [:scalar :int] row)))
+
+(defn table-group-row
+  "bool cui_table_group_row_ex(cui_ctx * ui, bool * open, const cui_table_group_row_opts * opts)"
+  ([ui open] (table-group-row ui open nil))
+  ([ui open opts]
+   (impl/with-call [wb] (raw/cui_table_group_row_ex ui (impl/ref-ptr! wb [:bool] open) (impl/in-ptr! wb [:struct :cui_table_group_row_opts] opts)))))
+
 (defn table-cell
   "void cui_table_cell(cui_ctx * ui)"
   [ui]
@@ -1102,10 +1223,20 @@
   [ui w h rgba]
   (raw/cui_image_create ui (impl/arg-val [:scalar :int] w) (impl/arg-val [:scalar :int] h) rgba))
 
+(defn image-update
+  "void cui_image_update(cui_ctx * ui, cui_texture tex, int x, int y, int w, int h, const void * rgba, int stride)"
+  [ui tex x y w h rgba stride]
+  (raw/cui_image_update ui (impl/arg-val [:scalar :uptr] tex) (impl/arg-val [:scalar :int] x) (impl/arg-val [:scalar :int] y) (impl/arg-val [:scalar :int] w) (impl/arg-val [:scalar :int] h) rgba (impl/arg-val [:scalar :int] stride)))
+
 (defn image-load
   "cui_texture cui_image_load(cui_ctx * ui, const char * path, int * w, int * h)"
   [ui path w h]
   (impl/with-call [wb] (raw/cui_image_load ui (impl/str-ptr path) (impl/ref-ptr! wb [:scalar :int] w) (impl/ref-ptr! wb [:scalar :int] h))))
+
+(defn image-load-memory
+  "cui_texture cui_image_load_memory(cui_ctx * ui, const void * data, size_t size, int * w, int * h)"
+  [ui data size w h]
+  (impl/with-call [wb] (raw/cui_image_load_memory ui data (impl/arg-val [:scalar :size_t] size) (impl/ref-ptr! wb [:scalar :int] w) (impl/ref-ptr! wb [:scalar :int] h))))
 
 (defn image-destroy
   "void cui_image_destroy(cui_ctx * ui, cui_texture tex)"
@@ -1134,6 +1265,11 @@
   "int cui_command_palette(cui_ctx * ui, bool * open, const cui_command * commands, int count)"
   [ui open commands]
   (impl/with-call [wb] (raw/cui_command_palette ui (impl/ref-ptr! wb [:bool] open) (impl/vec-ptr! wb [:struct :cui_command] commands) (count commands))))
+
+(defn command-palette-query
+  "const char * cui_command_palette_query(cui_ctx * ui)"
+  [ui]
+  (raw/cui_command_palette_query ui))
 
 (defn radio-cards
   "bool cui_radio_cards_ex(cui_ctx * ui, const char * id, const cui_choice * choices, int count, int * index, const cui_radio_cards_opts * opts)"
@@ -1353,10 +1489,25 @@
   [ui]
   (impl/with-call [wb] (let [dst (impl/alloc :cui_tree_table_events)] (raw/cui_tree_table_end dst ui) (impl/read-struct :cui_tree_table_events dst))))
 
+(defn tree-table-menu-begin
+  "bool cui_tree_table_menu_begin(cui_ctx * ui, const char * id, int * node)"
+  [ui id node]
+  (impl/with-call [wb] (raw/cui_tree_table_menu_begin ui (impl/str-ptr id) (impl/ref-ptr! wb [:scalar :int] node))))
+
+(defn tree-table-menu-end
+  "void cui_tree_table_menu_end(cui_ctx * ui)"
+  [ui]
+  (raw/cui_tree_table_menu_end ui))
+
 (defn tree-sort
   "int cui_tree_sort(cui_tree_node * nodes, int node_count, int root, fnptr cmp, void * user)"
   [nodes root cmp user]
   (impl/with-call [wb] (raw/cui_tree_sort (impl/ref-ptr! wb [:struct :cui_tree_node] nodes) (impl/ref-count nodes) (impl/arg-val [:scalar :int] root) cmp user)))
+
+(defn tree-move
+  "int cui_tree_move(cui_tree_node * nodes, int node_count, int root, const int * move, int move_count, int target, int where)"
+  [nodes root move target where]
+  (impl/with-call [wb] (raw/cui_tree_move (impl/ref-ptr! wb [:struct :cui_tree_node] nodes) (impl/ref-count nodes) (impl/arg-val [:scalar :int] root) (impl/vec-ptr! wb [:scalar :int] move) (count move) (impl/arg-val [:scalar :int] target) (impl/arg-val [:scalar :int] where))))
 
 (defn path-bar
   "cui_path_bar_result cui_path_bar_ex(cui_ctx * ui, const char * id, const char * const * segments, int count, const cui_path_bar_opts * opts)"
@@ -1402,6 +1553,16 @@
   ([ui id json] (json-view ui id json nil))
   ([ui id json opts]
    (impl/with-call [wb] (raw/cui_json_view_ex ui (impl/str-ptr id) (impl/str-ptr json) (impl/in-ptr! wb [:struct :cui_json_opts] opts)))))
+
+(defn json-view-selected-path
+  "const char * cui_json_view_selected_path(cui_ctx * ui, const char * id)"
+  [ui id]
+  (raw/cui_json_view_selected_path ui (impl/str-ptr id)))
+
+(defn json-view-selected-value
+  "const char * cui_json_view_selected_value(cui_ctx * ui, const char * id)"
+  [ui id]
+  (raw/cui_json_view_selected_value ui (impl/str-ptr id)))
 
 (defn markdown
   "cui_markdown_result cui_markdown_ex(cui_ctx * ui, const char * id, const char * text, const cui_markdown_opts * opts)"
@@ -2144,6 +2305,79 @@
   [ui node-id]
   (impl/with-call [wb] (raw/cui_node_deleted ui (impl/ref-ptr! wb [:scalar :int] node-id))))
 
+(defn board-begin
+  "bool cui_board_begin_ex(cui_ctx * ui, const char * id, cui_node_view * view, const cui_board_opts * opts)"
+  ([ui id view] (board-begin ui id view nil))
+  ([ui id view opts]
+   (impl/with-call [wb] (raw/cui_board_begin_ex ui (impl/str-ptr id) (impl/ref-ptr! wb [:struct :cui_node_view] view) (impl/in-ptr! wb [:struct :cui_board_opts] opts)))))
+
+(defn board-end
+  "void cui_board_end(cui_ctx * ui)"
+  [ui]
+  (raw/cui_board_end ui))
+
+(defn board-item-begin
+  "bool cui_board_item_begin_ex(cui_ctx * ui, int item_id, cui_rect * rect, const cui_board_item_opts * opts)"
+  ([ui item-id rect] (board-item-begin ui item-id rect nil))
+  ([ui item-id rect opts]
+   (impl/with-call [wb] (raw/cui_board_item_begin_ex ui (impl/arg-val [:scalar :int] item-id) (impl/ref-ptr! wb [:struct :cui_rect] rect) (impl/in-ptr! wb [:struct :cui_board_item_opts] opts)))))
+
+(defn board-item-end
+  "void cui_board_item_end(cui_ctx * ui)"
+  [ui]
+  (raw/cui_board_item_end ui))
+
+(defn board-selected
+  "bool cui_board_selected(cui_ctx * ui, int item_id)"
+  [ui item-id]
+  (raw/cui_board_selected ui (impl/arg-val [:scalar :int] item-id)))
+
+(defn board-link
+  "bool cui_board_link_ex(cui_ctx * ui, int link_id, int from_item, int to_item, const cui_board_link_opts * opts)"
+  ([ui link-id from-item to-item] (board-link ui link-id from-item to-item nil))
+  ([ui link-id from-item to-item opts]
+   (impl/with-call [wb] (raw/cui_board_link_ex ui (impl/arg-val [:scalar :int] link-id) (impl/arg-val [:scalar :int] from-item) (impl/arg-val [:scalar :int] to-item) (impl/in-ptr! wb [:struct :cui_board_link_opts] opts)))))
+
+(defn board-item-deleted
+  "bool cui_board_item_deleted(cui_ctx * ui, int * item_id)"
+  [ui item-id]
+  (impl/with-call [wb] (raw/cui_board_item_deleted ui (impl/ref-ptr! wb [:scalar :int] item-id))))
+
+(defn board-link-removed
+  "bool cui_board_link_removed(cui_ctx * ui, int * link_id)"
+  [ui link-id]
+  (impl/with-call [wb] (raw/cui_board_link_removed ui (impl/ref-ptr! wb [:scalar :int] link-id))))
+
+(defn board-label-changed
+  "bool cui_board_label_changed(cui_ctx * ui, int * link_id)"
+  [ui link-id]
+  (impl/with-call [wb] (raw/cui_board_label_changed ui (impl/ref-ptr! wb [:scalar :int] link-id))))
+
+(defn board-link-created
+  "bool cui_board_link_created(cui_ctx * ui, int * from_item, int * to_item)"
+  [ui from-item to-item]
+  (impl/with-call [wb] (raw/cui_board_link_created ui (impl/ref-ptr! wb [:scalar :int] from-item) (impl/ref-ptr! wb [:scalar :int] to-item))))
+
+(defn board-link-dropped
+  "bool cui_board_link_dropped(cui_ctx * ui, int * from_item, float * x, float * y)"
+  [ui from-item x y]
+  (impl/with-call [wb] (raw/cui_board_link_dropped ui (impl/ref-ptr! wb [:scalar :int] from-item) (impl/ref-ptr! wb [:scalar :float] x) (impl/ref-ptr! wb [:scalar :float] y))))
+
+(defn board-activated
+  "bool cui_board_activated(cui_ctx * ui, int * item_id, float * x, float * y)"
+  [ui item-id x y]
+  (impl/with-call [wb] (raw/cui_board_activated ui (impl/ref-ptr! wb [:scalar :int] item-id) (impl/ref-ptr! wb [:scalar :float] x) (impl/ref-ptr! wb [:scalar :float] y))))
+
+(defn board-menu-begin
+  "bool cui_board_menu_begin(cui_ctx * ui, const char * id, cui_board_target * target)"
+  [ui id target]
+  (impl/with-call [wb] (raw/cui_board_menu_begin ui (impl/str-ptr id) (impl/ref-ptr! wb [:struct :cui_board_target] target))))
+
+(defn board-menu-end
+  "void cui_board_menu_end(cui_ctx * ui)"
+  [ui]
+  (raw/cui_board_menu_end ui))
+
 (defn menu-bar-begin
   "void cui_menu_bar_begin(cui_ctx * ui, const char * id, const cui_menu_bar_opts * opts)"
   ([ui id] (menu-bar-begin ui id nil))
@@ -2260,6 +2494,17 @@
   ([ui value opts]
    (impl/with-call [wb] (raw/cui_status_bar_progress_ex ui (impl/arg-val [:scalar :float] value) (impl/in-ptr! wb [:struct :cui_status_progress_opts] opts)))))
 
+(defn title-bar-begin
+  "void cui_title_bar_begin(cui_ctx * ui, const char * id, const cui_title_bar_opts * opts)"
+  ([ui id] (title-bar-begin ui id nil))
+  ([ui id opts]
+   (impl/with-call [wb] (raw/cui_title_bar_begin ui (impl/str-ptr id) (impl/in-ptr! wb [:struct :cui_title_bar_opts] opts)))))
+
+(defn title-bar-end
+  "void cui_title_bar_end(cui_ctx * ui)"
+  [ui]
+  (raw/cui_title_bar_end ui))
+
 (defn doc-tabs
   "cui_doc_tabs_result cui_doc_tabs_ex(cui_ctx * ui, const char * id, const cui_doc_tab * tabs, int count, int * selected, const cui_doc_tabs_opts * opts)"
   ([ui id tabs selected] (doc-tabs ui id tabs selected nil))
@@ -2364,7 +2609,7 @@
 (defn log-append
   "void cui_log_append(cui_log_buffer * buf, cui_log_level level, const char * fmt, ...)"
   [buf level fmt & args]
-  (raw/cui_log_append buf (impl/arg-val [:enum :cui_log_level] level) "%s" (apply format fmt args)))
+  (raw/cui_log_append buf (impl/arg-val [:enum :cui_log_level] level) (impl/str-ptr "%s") (impl/str-ptr (apply format fmt args))))
 
 (defn log-append-text
   "void cui_log_append_text(cui_log_buffer * buf, cui_log_level level, double time, const char * text, int len)"
@@ -2400,7 +2645,7 @@
 (defn terminal-printf
   "void cui_terminal_printf(cui_terminal_buffer * t, const char * fmt, ...)"
   [t fmt & args]
-  (impl/with-call [wb] (raw/cui_terminal_printf (impl/ref-ptr! wb [:struct :cui_terminal_buffer] t) "%s" (apply format fmt args))))
+  (impl/with-call [wb] (raw/cui_terminal_printf (impl/ref-ptr! wb [:struct :cui_terminal_buffer] t) (impl/str-ptr "%s") (impl/str-ptr (apply format fmt args)))))
 
 (defn terminal-clear
   "void cui_terminal_clear(cui_terminal_buffer * t)"
@@ -2642,6 +2887,11 @@
   [spans]
   (impl/with-call [wb] (raw/cui_trace_sort (impl/ref-ptr! wb [:struct :cui_trace_span] spans) (impl/ref-count spans))))
 
+(defn trace-span-rect
+  "cui_rect cui_trace_span_rect(cui_ctx * ui, cui_id trace, const cui_trace_span * span)"
+  [ui trace span]
+  (impl/with-call [wb] (let [dst (impl/alloc :cui_rect)] (raw/cui_trace_span_rect dst ui (impl/arg-val [:scalar :uint32] trace) (impl/in-ptr! wb [:struct :cui_trace_span] span)) (impl/read-struct :cui_rect dst))))
+
 (defn regex-search
   "int cui_regex_search(const char * pattern, int flags, const char * text, int len, int from, cui_regex_match * m, const char * * error)"
   [pattern flags text from m error]
@@ -2873,6 +3123,62 @@
   [ui id width height paint user user-size]
   (impl/with-call [wb] (let [dst (impl/alloc :cui_canvas_result)] (raw/cui_canvas dst ui (impl/str-ptr id) (impl/in-ptr! wb [:struct :cui_size] width) (impl/in-ptr! wb [:struct :cui_size] height) paint user (impl/arg-val [:scalar :size_t] user-size)) (impl/read-struct :cui_canvas_result dst))))
 
+(defn canvas-ex
+  "cui_canvas_result cui_canvas_ex(cui_ctx * ui, const char * id, cui_size width, cui_size height, cui_paint_fn paint, const void * user, size_t user_size, const cui_canvas_opts * opts)"
+  ([ui id width height paint user user-size] (canvas-ex ui id width height paint user user-size nil))
+  ([ui id width height paint user user-size opts]
+   (impl/with-call [wb] (let [dst (impl/alloc :cui_canvas_result)] (raw/cui_canvas_ex dst ui (impl/str-ptr id) (impl/in-ptr! wb [:struct :cui_size] width) (impl/in-ptr! wb [:struct :cui_size] height) paint user (impl/arg-val [:scalar :size_t] user-size) (impl/in-ptr! wb [:struct :cui_canvas_opts] opts)) (impl/read-struct :cui_canvas_result dst)))))
+
+(defn request-component-focus
+  "void cui_request_component_focus(cui_ctx * ui, cui_id id)"
+  [ui id]
+  (raw/cui_request_component_focus ui (impl/arg-val [:scalar :uint32] id)))
+
+(defn component-has-input
+  "bool cui_component_has_input(cui_ctx * ui, cui_id id)"
+  [ui id]
+  (raw/cui_component_has_input ui (impl/arg-val [:scalar :uint32] id)))
+
+(defn focused-id
+  "cui_id cui_focused_id(cui_ctx * ui)"
+  [ui]
+  (raw/cui_focused_id ui))
+
+(defn focus-id
+  "void cui_focus_id(cui_ctx * ui, cui_id id)"
+  [ui id]
+  (raw/cui_focus_id ui (impl/arg-val [:scalar :uint32] id)))
+
+(defn window-focused
+  "bool cui_window_focused(cui_ctx * ui)"
+  [ui]
+  (raw/cui_window_focused ui))
+
+(defn focus-visible
+  "bool cui_focus_visible(cui_ctx * ui, cui_id id)"
+  [ui id]
+  (raw/cui_focus_visible ui (impl/arg-val [:scalar :uint32] id)))
+
+(defn frame-alloc
+  "void * cui_frame_alloc(cui_ctx * ui, size_t size)"
+  [ui size]
+  (raw/cui_frame_alloc ui (impl/arg-val [:scalar :size_t] size)))
+
+(defn frame-strdup
+  "char * cui_frame_strdup(cui_ctx * ui, const char * s)"
+  [ui s]
+  (raw/cui_frame_strdup ui (impl/str-ptr s)))
+
+(defn wheel-region
+  "void cui_wheel_region(cui_ctx * ui, cui_id id, cui_rect rect)"
+  [ui id rect]
+  (impl/with-call [wb] (raw/cui_wheel_region ui (impl/arg-val [:scalar :uint32] id) (impl/in-ptr! wb [:struct :cui_rect] rect))))
+
+(defn wheel-take
+  "bool cui_wheel_take(cui_ctx * ui, cui_id id, cui_vec2 * delta)"
+  [ui id delta]
+  (impl/with-call [wb] (raw/cui_wheel_take ui (impl/arg-val [:scalar :uint32] id) (impl/ref-ptr! wb [:struct :cui_vec2] delta))))
+
 (defn state
   "void * cui_state(cui_ctx * ui, cui_id id, size_t size)"
   [ui id size]
@@ -2904,6 +3210,11 @@
   ([desc]
    (impl/with-call [wb] (raw/cui_app_create (impl/in-ptr! wb [:struct :cui_app_desc] desc)))))
 
+(defn app-create-with-backdrop
+  "cui_app * cui_app_create_with_backdrop(const cui_app_desc * desc, cui_window_backdrop backdrop, uint8_t backdrop_opacity)"
+  [desc backdrop backdrop-opacity]
+  (impl/with-call [wb] (raw/cui_app_create_with_backdrop (impl/in-ptr! wb [:struct :cui_app_desc] desc) (impl/arg-val [:enum :cui_window_backdrop] backdrop) (impl/arg-val [:scalar :uint8] backdrop-opacity))))
+
 (defn app-destroy
   "void cui_app_destroy(cui_app * app)"
   [app]
@@ -2919,15 +3230,70 @@
   [app]
   (raw/cui_app_ui app))
 
+(defn app-wake
+  "void cui_app_wake(cui_app * app)"
+  [app]
+  (raw/cui_app_wake app))
+
+(defn app-run-with-backdrop
+  "int cui_app_run_with_backdrop(const cui_app_desc * desc, cui_window_backdrop backdrop, uint8_t backdrop_opacity, fnptr frame, void * user)"
+  [desc backdrop backdrop-opacity frame user]
+  (impl/with-call [wb] (raw/cui_app_run_with_backdrop (impl/in-ptr! wb [:struct :cui_app_desc] desc) (impl/arg-val [:enum :cui_window_backdrop] backdrop) (impl/arg-val [:scalar :uint8] backdrop-opacity) frame user)))
+
+(defn app-set-live-frame
+  "void cui_app_set_live_frame(cui_app * app, fnptr frame, void * user)"
+  [app frame user]
+  (raw/cui_app_set_live_frame app frame user))
+
 (defn app-quit
   "void cui_app_quit(cui_app * app)"
   [app]
   (raw/cui_app_quit app))
 
+(defn app-set-intercept-close
+  "void cui_app_set_intercept_close(cui_app * app, bool intercept)"
+  [app intercept]
+  (raw/cui_app_set_intercept_close app (impl/arg-val [:bool] intercept)))
+
+(defn app-close-requested
+  "bool cui_app_close_requested(cui_app * app)"
+  [app]
+  (raw/cui_app_close_requested app))
+
 (defn app-set-title
   "void cui_app_set_title(cui_app * app, const char * title)"
   [app title]
   (raw/cui_app_set_title app (impl/str-ptr title)))
+
+(defn app-set-custom-title-bar
+  "bool cui_app_set_custom_title_bar(cui_app * app, bool custom)"
+  [app custom]
+  (raw/cui_app_set_custom_title_bar app (impl/arg-val [:bool] custom)))
+
+(defn app-custom-title-bar
+  "bool cui_app_custom_title_bar(cui_app * app)"
+  [app]
+  (raw/cui_app_custom_title_bar app))
+
+(defn app-set-backdrop
+  "bool cui_app_set_backdrop(cui_app * app, cui_window_backdrop backdrop)"
+  [app backdrop]
+  (raw/cui_app_set_backdrop app (impl/arg-val [:enum :cui_window_backdrop] backdrop)))
+
+(defn app-backdrop
+  "cui_window_backdrop cui_app_backdrop(cui_app * app)"
+  [app]
+  (impl/enum-key :cui_window_backdrop (raw/cui_app_backdrop app)))
+
+(defn app-set-backdrop-opacity
+  "void cui_app_set_backdrop_opacity(cui_app * app, uint8_t opacity)"
+  [app opacity]
+  (raw/cui_app_set_backdrop_opacity app (impl/arg-val [:scalar :uint8] opacity)))
+
+(defn app-backdrop-opacity
+  "uint8_t cui_app_backdrop_opacity(cui_app * app)"
+  [app]
+  (raw/cui_app_backdrop_opacity app))
 
 (defn app-set-size
   "void cui_app_set_size(cui_app * app, int width, int height)"
@@ -2938,6 +3304,36 @@
   "cui_vec2 cui_app_size(cui_app * app)"
   [app]
   (impl/with-call [wb] (let [dst (impl/alloc :cui_vec2)] (raw/cui_app_size dst app) (impl/read-struct :cui_vec2 dst))))
+
+(defn app-maximize
+  "void cui_app_maximize(cui_app * app)"
+  [app]
+  (raw/cui_app_maximize app))
+
+(defn app-minimize
+  "void cui_app_minimize(cui_app * app)"
+  [app]
+  (raw/cui_app_minimize app))
+
+(defn app-restore
+  "void cui_app_restore(cui_app * app)"
+  [app]
+  (raw/cui_app_restore app))
+
+(defn app-window-state
+  "cui_window_state cui_app_window_state(cui_app * app)"
+  [app]
+  (impl/enum-key :cui_window_state (raw/cui_app_window_state app)))
+
+(defn app-set-position
+  "void cui_app_set_position(cui_app * app, int x, int y)"
+  [app x y]
+  (raw/cui_app_set_position app (impl/arg-val [:scalar :int] x) (impl/arg-val [:scalar :int] y)))
+
+(defn app-placement
+  "bool cui_app_placement(cui_app * app, cui_window_placement * out)"
+  [app out]
+  (impl/with-call [wb] (raw/cui_app_placement app (impl/ref-ptr! wb [:struct :cui_window_placement] out))))
 
 (defn app-follow-system-theme
   "void cui_app_follow_system_theme(cui_app * app, bool follow)"
@@ -2982,6 +3378,20 @@
   `(let [u# ~ui]
      (node-content-begin u# )
      (try (do ~@body) (finally (node-content-end u#)))))
+
+(defmacro board-item
+  "Scope: runs body between cui_board_item_begin_ex and cui_board_item_end (only when begin returns true)."
+  [ui id rect opts & body]
+  `(let [u# ~ui]
+     (when (board-item-begin u# ~id ~rect ~opts)
+       (try (do ~@body) (finally (board-item-end u#))))))
+
+(defmacro board-menu
+  "Scope: runs body between cui_board_menu_begin and cui_board_menu_end (only when begin returns true)."
+  [ui id target & body]
+  `(let [u# ~ui]
+     (when (board-menu-begin u# ~id ~target)
+       (try (do ~@body) (finally (board-menu-end u#))))))
 
 (defmacro dockspace
   "Scope: runs body between cui_dockspace_begin_ex and cui_dockspace_end."
@@ -3053,6 +3463,20 @@
      (push-disabled u# ~d)
      (try (do ~@body) (finally (pop-disabled u#)))))
 
+(defmacro click-on-press-scope
+  "Scope: runs body between cui_push_click_on_press and cui_pop_click_on_press."
+  [ui on & body]
+  `(let [u# ~ui]
+     (push-click-on-press u# ~on)
+     (try (do ~@body) (finally (pop-click-on-press u#)))))
+
+(defmacro focus-scope
+  "Scope: runs body between cui_push_focus_scope and cui_pop_focus_scope."
+  [ui id active & body]
+  `(let [u# ~ui]
+     (push-focus-scope u# ~id ~active)
+     (try (do ~@body) (finally (pop-focus-scope u#)))))
+
 (defmacro popover
   "Scope: runs body between cui_popover_begin and cui_popover_end (only when begin returns true)."
   [ui id opts & body]
@@ -3073,6 +3497,13 @@
   `(let [u# ~ui]
      (when (context-menu-begin u# ~id)
        (try (do ~@body) (finally (context-menu-end u#))))))
+
+(defmacro tree-table-menu
+  "Scope: runs body between cui_tree_table_menu_begin and cui_tree_table_menu_end (only when begin returns true)."
+  [ui id node & body]
+  `(let [u# ~ui]
+     (when (tree-table-menu-begin u# ~id ~node)
+       (try (do ~@body) (finally (tree-table-menu-end u#))))))
 
 (defmacro dialog
   "Scope: runs body between cui_dialog_begin and cui_dialog_end (only when begin returns true)."
@@ -3241,6 +3672,13 @@
   `(let [u# ~ui]
      (toolbar-group-begin u# )
      (try (do ~@body) (finally (toolbar-group-end u#)))))
+
+(defmacro title-bar
+  "Scope: runs body between cui_title_bar_begin and cui_title_bar_end."
+  [ui id opts & body]
+  `(let [u# ~ui]
+     (title-bar-begin u# ~id ~opts)
+     (try (do ~@body) (finally (title-bar-end u#)))))
 
 (defmacro status-bar
   "Scope: runs body between cui_status_bar_begin and cui_status_bar_end."
